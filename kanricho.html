@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EAE3D3;
+    --rule: #C6BB9C;
+    --ink: #22201C;
+    --ink-soft: #756D5B;
+    --indigo: #2C4A5E;
+    --indigo-deep: #203847;
+    --seal: #B23A2E;
+    --gold: #9C7A2E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; opacity:0.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{ max-width:680px; margin:0 auto; padding:48px 24px 80px; position:relative; }
+  header{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:6px; }
+  h1{ font-family:'Shippori Mincho', serif; font-weight:700; font-size:34px; letter-spacing:0.08em; margin:0; }
+  .counter{ font-family:'Shippori Mincho', serif; font-size:15px; color:var(--indigo); padding-bottom:4px; white-space:nowrap; }
+  .counter b{ font-size:20px; }
+  .sub{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .tagline{ font-size:13px; color:var(--ink-soft); }
+  .date{ font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .rule-double{ border:none; border-top:2px solid var(--ink); height:5px; border-bottom:1px solid var(--ink); margin:0 0 24px; }
+
+  /* entry form */
+  form.entry{
+    display:grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap:10px;
+    align-items:end;
+    margin-bottom:12px;
+  }
+  .field label{
+    display:block; font-size:11px; color:var(--ink-soft); margin-bottom:4px; letter-spacing:0.05em;
+  }
+  .entry input[type=text], .entry input[type=date], .entry select{
+    background:transparent;
+    border:none;
+    border-bottom:1.5px solid var(--ink-soft);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    padding:7px 2px;
+    outline:none;
+    width:100%;
+  }
+  .entry input[type=text]::placeholder{ color:#A69E8C; }
+  .entry input:focus, .entry select:focus{ border-bottom-color:var(--indigo); }
+  .entry select{ min-width:88px; }
+  .entry button.add{
+    background:var(--indigo); color:var(--paper); border:none;
+    font-weight:700; font-size:14px; letter-spacing:0.08em;
+    padding:9px 20px; cursor:pointer; border-radius:2px; height:38px;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .entry button.add:hover{ background:var(--indigo-deep); }
+  .entry button.add:active{ transform:scale(0.97); }
+
+  /* filter tabs */
+  .filters{
+    display:flex; gap:4px; margin-bottom:24px; border-bottom:1px solid var(--rule);
+  }
+  .filters button{
+    background:none; border:none; padding:8px 14px; font-size:13px;
+    color:var(--ink-soft); cursor:pointer; letter-spacing:0.03em;
+    border-bottom:2px solid transparent; margin-bottom:-1px;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+  }
+  .filters button.active{ color:var(--indigo); border-bottom-color:var(--seal); font-weight:700; }
+  .filters button:hover{ color:var(--indigo); }
+
+  ul.list{ list-style:none; margin:0; padding:0; }
+  .row{
+    display:flex; align-items:flex-start; gap:14px;
+    padding:14px 0; border-bottom:1px solid var(--rule); position:relative;
+  }
+  .ring{
+    width:20px; height:20px; border-radius:50%; border:1.5px solid var(--ink-soft);
+    background:transparent; cursor:pointer; flex-shrink:0; padding:0; margin-top:2px;
+    transition:border-color .15s ease;
+  }
+  .ring:hover{ border-color:var(--indigo); }
+  .row.done .ring{ border-color:var(--seal); }
+
+  .text-wrap{ flex:1; position:relative; min-width:0; }
+  .text{ font-size:16px; color:var(--ink); word-break:break-word; }
+  .row.done .text{ color:#9C9483; }
+  .meta{ display:flex; gap:10px; margin-top:4px; flex-wrap:wrap; }
+  .tag, .due, .prio{
+    font-size:11px; padding:2px 8px; border-radius:2px; letter-spacing:0.02em;
+  }
+  .tag{ background:#DCD4BC; color:var(--ink-soft); }
+  .due{ background:#DEE7E9; color:var(--indigo); }
+  .due.overdue{ background:#F1DAD6; color:var(--seal); }
+  .prio-high{ background:#F1DAD6; color:var(--seal); }
+  .prio-mid{ background:#F0E6C8; color:var(--gold); }
+  .prio-low{ background:#DDE3D4; color:#4C6B3C; }
+
+  .strike{
+    position:absolute; left:0; right:0; top:12px; height:2px;
+    background:var(--seal); transform-origin:left center;
+    transform:scaleX(0); opacity:0;
+  }
+  .row.done .strike{ animation:strike .28s ease forwards; }
+  @keyframes strike{ 0%{transform:scaleX(0);opacity:0;} 100%{transform:scaleX(1);opacity:0.5;} }
+
+  .stamp{
+    position:absolute; right:-6px; top:0; width:42px; height:42px;
+    transform:translateY(0) scale(1.6) rotate(-10deg); opacity:0; pointer-events:none;
+  }
+  .row.done .stamp{ animation:stamp .32s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes stamp{
+    0%{ transform:scale(1.7) rotate(-10deg); opacity:0; }
+    60%{ transform:scale(0.92) rotate(-8deg); opacity:1; }
+    100%{ transform:scale(1) rotate(-8deg); opacity:0.92; }
+  }
+
+  .actions{ display:flex; gap:2px; flex-shrink:0; }
+  .actions button{
+    background:none; border:none; color:#B7AE99; font-size:14px; cursor:pointer;
+    opacity:0; transition:opacity .15s ease, color .15s ease; padding:4px; line-height:1;
+  }
+  .row:hover .actions button, .row:focus-within .actions button{ opacity:1; }
+  .actions .edit:hover{ color:var(--indigo); }
+  .actions .del:hover{ color:var(--seal); }
+
+  .empty{ text-align:center; padding:60px 20px; color:var(--ink-soft); font-size:14px; line-height:1.9; }
+  .empty .mark{ font-family:'Shippori Mincho', serif; font-size:22px; color:#C9BFA0; display:block; margin-bottom:10px; }
+  .loading{ text-align:center; padding:60px 20px; color:var(--ink-soft); font-size:13px; }
+
+  /* edit mode inline */
+  .row.editing .text-wrap{ display:none; }
+  .edit-form{ display:none; flex:1; gap:8px; flex-wrap:wrap; align-items:end; }
+  .row.editing .edit-form{ display:flex; }
+  .edit-form input[type=text]{ flex:1; min-width:140px; }
+  .edit-form input, .edit-form select{
+    background:transparent; border:none; border-bottom:1.5px solid var(--ink-soft);
+    font-family:'Zen Kaku Gothic New', sans-serif; font-size:14px; color:var(--ink);
+    padding:5px 2px; outline:none;
+  }
+  .edit-form .save{
+    background:var(--indigo); color:var(--paper); border:none; font-size:12px;
+    padding:6px 12px; border-radius:2px; cursor:pointer; font-weight:700;
+  }
+  .edit-form .cancel{
+    background:none; border:none; color:var(--ink-soft); font-size:12px; cursor:pointer; padding:6px 4px;
+  }
+
+  @media (max-width:560px){
+    form.entry{ grid-template-columns: 1fr; }
+    .entry select, .entry button.add{ width:100%; }
+    h1{ font-size:28px; }
+    .wrap{ padding:32px 18px 60px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .strike, .stamp{ animation:none !important; }
+    .row.done .strike{ transform:scaleX(1); opacity:0.5; }
+    .row.done .stamp{ transform:scale(1) rotate(-8deg); opacity:0.92; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>管理帳</h1>
+    <div class="counter"><b id="doneCount">0</b> ／ <span id="totalCount">0</span></div>
+  </header>
+  <div class="sub">
+    <div class="tagline">仕事を書き留め、期日と重さを整える</div>
+    <div class="date" id="dateLine"></div>
+  </div>
+  <hr class="rule-double">
+
+  <form class="entry" id="entryForm">
+    <div class="field">
+      <label for="taskInput">仕事の内容</label>
+      <input type="text" id="taskInput" placeholder="今日の仕事を書く" maxlength="200" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="dueInput">期日</label>
+      <input type="date" id="dueInput">
+    </div>
+    <div class="field">
+      <label for="prioInput">重さ</label>
+      <select id="prioInput">
+        <option value="mid" selected>中</option>
+        <option value="high">高</option>
+        <option value="low">低</option>
+      </select>
+    </div>
+    <button type="submit" class="add">追加</button>
+  </form>
+
+  <div class="filters" id="filters">
+    <button data-filter="all" class="active">すべて</button>
+    <button data-filter="active">未完了</button>
+    <button data-filter="done">完了</button>
+  </div>
+
+  <div id="content">
+    <div class="loading">読み込み中…</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'kanricho:tasks';
+let tasks = [];
+let loaded = false;
+let filter = 'all';
+let editingId = null;
+
+const listEl = document.getElementById('content');
+const doneCountEl = document.getElementById('doneCount');
+const totalCountEl = document.getElementById('totalCount');
+const form = document.getElementById('entryForm');
+const input = document.getElementById('taskInput');
+const dueInput = document.getElementById('dueInput');
+const prioInput = document.getElementById('prioInput');
+const filtersEl = document.getElementById('filters');
+
+const weekdays = ['日','月','火','水','木','金','土'];
+function renderDate(){
+  const d = new Date();
+  document.getElementById('dateLine').textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${weekdays[d.getDay()]}）`;
+}
+renderDate();
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function fmtDue(iso){
+  const [y,m,dd] = iso.split('-');
+  return `${Number(m)}/${Number(dd)}まで`;
+}
+
+function stampSVG(){
+  return `<svg class="stamp" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+    <filter id="rough2"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+    <g filter="url(#rough2)">
+      <circle cx="30" cy="30" r="26" fill="none" stroke="#B23A2E" stroke-width="3"/>
+      <circle cx="30" cy="30" r="19" fill="none" stroke="#B23A2E" stroke-width="1.4"/>
+    </g>
+    <text x="30" y="38" text-anchor="middle" font-family="'Shippori Mincho', serif" font-size="22" fill="#B23A2E">了</text>
+  </svg>`;
+}
+
+async function loadTasks(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    tasks = res ? JSON.parse(res.value) : [];
+  }catch(e){
+    tasks = [];
+  }
+  loaded = true;
+  render();
+}
+
+async function saveTasks(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(tasks), false);
+  }catch(e){
+    console.error('保存に失敗しました', e);
+  }
+}
+
+function escapeHTML(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function visibleTasks(){
+  if(filter === 'active') return tasks.filter(t=>!t.done);
+  if(filter === 'done') return tasks.filter(t=>t.done);
+  return tasks;
+}
+
+function render(){
+  const total = tasks.length;
+  const doneN = tasks.filter(t=>t.done).length;
+  doneCountEl.textContent = doneN;
+  totalCountEl.textContent = total;
+
+  if(!loaded) return;
+
+  const vis = visibleTasks();
+
+  if(total === 0){
+    listEl.innerHTML = `<div class="empty"><span class="mark">白紙</span>まだ記入がありません。<br>上のらんに今日の一件を書いてみましょう。</div>`;
+    return;
+  }
+  if(vis.length === 0){
+    listEl.innerHTML = `<div class="empty"><span class="mark">該当なし</span>この分類に当てはまる仕事はありません。</div>`;
+    return;
+  }
+
+  const today = todayStr();
+  const ul = document.createElement('ul');
+  ul.className = 'list';
+
+  vis.forEach((t)=>{
+    const li = document.createElement('li');
+    li.className = 'row' + (t.done ? ' done' : '') + (editingId===t.id ? ' editing' : '');
+
+    const prioLabel = t.priority==='high' ? '高' : t.priority==='low' ? '低' : '中';
+    const prioClass = t.priority==='high' ? 'prio-high' : t.priority==='low' ? 'prio-low' : 'prio-mid';
+    const overdue = t.due && t.due < today && !t.done;
+
+    li.innerHTML = `
+      <button class="ring" aria-label="${t.done ? '未完了に戻す' : '完了にする'}" data-id="${t.id}" data-act="toggle"></button>
+      <div class="text-wrap">
+        <div class="text">${escapeHTML(t.text)}</div>
+        <div class="strike"></div>
+        <div class="meta">
+          <span class="prio ${prioClass}">${prioLabel}</span>
+          ${t.due ? `<span class="due${overdue?' overdue':''}">${fmtDue(t.due)}</span>` : ''}
+        </div>
+        ${t.done ? stampSVG() : ''}
+      </div>
+      <form class="edit-form" data-id="${t.id}">
+        <input type="text" name="text" value="${escapeHTML(t.text)}" required>
+        <input type="date" name="due" value="${t.due || ''}">
+        <select name="priority">
+          <option value="mid" ${t.priority==='mid'?'selected':''}>中</option>
+          <option value="high" ${t.priority==='high'?'selected':''}>高</option>
+          <option value="low" ${t.priority==='low'?'selected':''}>低</option>
+        </select>
+        <button type="submit" class="save">保存</button>
+        <button type="button" class="cancel" data-act="cancel">やめる</button>
+      </form>
+      <div class="actions">
+        <button class="edit" aria-label="編集" data-id="${t.id}" data-act="edit">✎</button>
+        <button class="del" aria-label="削除" data-id="${t.id}" data-act="del">×</button>
+      </div>
+    `;
+    ul.appendChild(li);
+  });
+  listEl.innerHTML = '';
+  listEl.appendChild(ul);
+
+  if(editingId){
+    const editForm = listEl.querySelector(`.edit-form[data-id="${editingId}"]`);
+    if(editForm){
+      editForm.querySelector('input[name=text]').focus();
+      editForm.addEventListener('submit', onEditSave);
+      editForm.querySelector('.cancel').addEventListener('click', ()=>{ editingId=null; render(); });
+    }
+  }
+}
+
+function onEditSave(e){
+  e.preventDefault();
+  const id = e.target.dataset.id;
+  const t = tasks.find(x=>x.id===id);
+  if(t){
+    const fd = new FormData(e.target);
+    const newText = fd.get('text').trim();
+    if(newText){
+      t.text = newText;
+      t.due = fd.get('due') || null;
+      t.priority = fd.get('priority');
+    }
+  }
+  editingId = null;
+  render();
+  saveTasks();
+}
+
+form.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const text = input.value.trim();
+  if(!text) return;
+  tasks.push({
+    id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
+    text,
+    due: dueInput.value || null,
+    priority: prioInput.value,
+    done:false
+  });
+  input.value = '';
+  dueInput.value = '';
+  prioInput.value = 'mid';
+  render();
+  saveTasks();
+  input.focus();
+});
+
+listEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  if(act === 'toggle'){
+    const t = tasks.find(x=>x.id===id);
+    if(t){ t.done = !t.done; render(); saveTasks(); }
+  } else if(act === 'del'){
+    tasks = tasks.filter(x=>x.id!==id);
+    render(); saveTasks();
+  } else if(act === 'edit'){
+    editingId = id;
+    render();
+  } else if(act === 'cancel'){
+    editingId = null;
+    render();
+  }
+});
+
+filtersEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-filter]');
+  if(!btn) return;
+  filter = btn.dataset.filter;
+  [...filtersEl.children].forEach(b=>b.classList.toggle('active', b===btn));
+  render();
+});
+
+loadTasks();
+</script>
+</body>
+</html>
